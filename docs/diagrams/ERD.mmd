@@ -1,0 +1,24 @@
+%% ERD — 양식: docs/templates/diagrams/ERD.mmd
+%% 신규 표시 — 이번 개발로 새로 생기는 요소는 표시 이름 끝에 「(신규)」 한 가지로만 적는다.
+erDiagram
+  direction LR
+  EMPLOYEES |o--o{ TASKS : "담당"
+  TASKS ||--o{ COMMENTS : "댓글"
+  EMPLOYEES["EMPLOYEES(신규)"] {
+    INTEGER id PK
+    TEXT name "사원 이름(그 밖의 열은 미정 Q-05)"
+  }
+  TASKS {
+    INTEGER id PK
+    TEXT title "1~100자"
+    TEXT due "YYYY-MM-DD · 없으면 NULL"
+    TEXT status "todo · doing · done"
+    INTEGER assignee_id FK "담당자(신규)"
+  }
+  COMMENTS["COMMENTS(신규)"] {
+    INTEGER id PK
+    INTEGER task_id FK
+    TEXT author "요청 헤더의 사용자 이름"
+    TEXT body "댓글 내용"
+    INTEGER deleted "삭제 표시(방식 미정 Q-23)"
+  }
