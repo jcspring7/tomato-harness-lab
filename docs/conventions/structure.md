@@ -10,3 +10,4 @@
 ## 예외
 
 - `web/` 은 마감일을 판정하지 않는다 — API 가 준 `daysLeft` · `overdue` 를 그대로 보여 주고, 화면 글자(「D-n」 등)만 만든다.
+- 로그 시각은 규칙 1 의 대상이 아니다 — `server/ServerLog` 가 `uuuu-MM-dd'T'HH:mm:ss.SSS'Z'` 형식(UTC)으로 직접 만든다. 규칙 1 은 마감일 날짜 문자열(`YYYY-MM-DD`, 로컬 날짜)에만 적용한다.
