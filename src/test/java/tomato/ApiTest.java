@@ -1,6 +1,7 @@
 package tomato;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import tomato.server.TomatoApplication;
+import tomato.tasks.Due;
 import tomato.tasks.TaskService;
 
 @SpringBootTest(classes = TomatoApplication.class)
@@ -41,6 +44,29 @@ class ApiTest {
                 .andExpect(status().isCreated());
         mvc.perform(get("/api/tasks"))
                 .andExpect(jsonPath("$[*].title", hasItem("보고서 쓰기")));
+    }
+
+    // ── 재현 테스트: 마감일이 오늘인 할 일은 「기한 지남」이 아니다 ──
+
+    @Test
+    @DisplayName("GET /api/tasks — 마감일이 오늘인 할 일은 overdue 가 false 다")
+    void dueTodayIsNotOverdueInList() throws Exception {
+        // GET /api/tasks 는 현재 시각을 쓰므로 고정할 수 없다 — 마감일을 오늘 날짜로 만든다(자정 직전 실행은 흔들릴 수 있다)
+        String today = Due.toDateString(LocalDateTime.now());
+        mvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"오늘 마감\", \"due\": \"" + today + "\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/tasks"))
+                .andExpect(jsonPath("$[?(@.title=='오늘 마감')].overdue", hasItem(false)));
+    }
+
+    @Test
+    @DisplayName("GET /api/notify/preview — 마감일이 오늘이면 기한 지남 메일 목록에 없다")
+    void previewHasNoOverdueMailOnDueDay() throws Exception {
+        TaskService.createTask("오늘 마감", "2026-12-07");
+        mvc.perform(get("/api/notify/preview").param("date", "2026-12-07"))
+                .andExpect(jsonPath("$.reminders", hasSize(1)))
+                .andExpect(jsonPath("$.overdue", hasSize(0)));
     }
 
     @Test
