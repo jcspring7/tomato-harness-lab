@@ -43,6 +43,6 @@ public final class Due {
 
     /** 기한이 지났는가 — 마감일 다음 날부터 「기한 지남」 */
     public static boolean isOverdue(String due, LocalDateTime now) {
-        return parseDate(due).isBefore(now);
+        return daysUntilDue(due, now) < 0; // 시각이 아니라 날짜로 비교한다 — 마감 당일은 지나지 않았다
     }
 }
